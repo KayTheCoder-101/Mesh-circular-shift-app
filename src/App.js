@@ -1,25 +1,15 @@
-import logo from './logo.svg';
-import './App.css';
-
+import React, { useState } from "react";
+import MeshGrid from "./components/MeshGrid";
+ 
 function App() {
+  const [p, setP] = useState(16);
+  const [q, setQ] = useState(5);
+ 
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
+    <div className="min-h-screen bg-gradient-to-br from-[#0B0F19] to-[#05070F]">
+      <MeshGrid p={p} q={q} setP={setP} setQ={setQ} />
     </div>
   );
 }
-
+ 
 export default App;
