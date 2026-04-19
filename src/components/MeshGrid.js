@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { motion } from "framer-motion";
 import {
   Play,
@@ -21,6 +21,7 @@ export default function MeshGrid({ p, q, setP, setQ }) {
 
   const size = Math.sqrt(p);
 
+  /* ================= SHIFT ================= */
   const { initial, afterRow, final } = useMemo(() => {
     return fullShift(p, q);
   }, [p, q]);
@@ -39,20 +40,18 @@ export default function MeshGrid({ p, q, setP, setQ }) {
   }, [step, playing, speed]);
 
   /* ================= PARAM REACTIONS ================= */
-
   useEffect(() => {
     setStep(0);
     setPlaying(false);
 
-    // ensure q remains valid when p changes
     if (q >= p) {
       setQ(p - 1);
     }
-  }, [p]);
+  }, [p, q, setQ]);
 
   useEffect(() => {
     if (!playing) setStep(1);
-  }, [q]);
+  }, [q, playing]);
 
   useEffect(() => {
     setHighlight(true);
@@ -61,20 +60,19 @@ export default function MeshGrid({ p, q, setP, setQ }) {
   }, [p, q]);
 
   /* ================= HANDLERS ================= */
-
-  const handleP = (val) => {
+  const handleP = useCallback((val) => {
     const num = Number(val);
     setP(num);
+  }, [setP]);
 
-    // adjust q automatically
-    if (q >= num) {
-      setQ(num - 1);
-    }
-  };
-
-  const handleQ = (val) => {
+  const handleQ = useCallback((val) => {
     const num = Number(val);
     setQ(num);
+  }, [setQ]);
+
+  const handleReset = () => {
+    setStep(0);
+    setPlaying(false);
   };
 
   /* ================= UI ================= */
@@ -102,7 +100,7 @@ export default function MeshGrid({ p, q, setP, setQ }) {
               <Glass title="Controls">
                 <div className="flex flex-wrap gap-2">
 
-                  <ActionBtn onClick={() => { setStep(0); setPlaying(false); }}>
+                  <ActionBtn onClick={handleReset}>
                     <RotateCcw size={14}/> Reset
                   </ActionBtn>
 
@@ -114,7 +112,7 @@ export default function MeshGrid({ p, q, setP, setQ }) {
                     <ArrowDown size={14}/> Col
                   </ActionBtn>
 
-                  <ActionBtn purple onClick={() => setPlaying(!playing)}>
+                  <ActionBtn purple onClick={() => setPlaying(p => !p)}>
                     {playing ? <Pause size={14}/> : <Play size={14}/>}
                   </ActionBtn>
                 </div>
@@ -129,7 +127,7 @@ export default function MeshGrid({ p, q, setP, setQ }) {
                 />
               </Glass>
 
-              {/* 🔥 PARAMETERS WITH DROPDOWNS */}
+              {/* PARAMETERS */}
               <Glass title="Parameters">
                 <DropdownP value={p} onChange={handleP} />
                 <DropdownQ value={q} onChange={handleQ} p={p} />
@@ -143,86 +141,54 @@ export default function MeshGrid({ p, q, setP, setQ }) {
 
             </div>
 
-            {/* ================= CENTER GRID ================= */}
-          <div className="col-span-12 md:col-span-6 flex justify-center items-center">
+            {/* CENTER GRID */}
+            <div className="col-span-12 md:col-span-6 flex justify-center items-center">
 
-            <motion.div
-              key={size}
-              layout
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{
-                duration: 0.35,
-                ease: [0.22, 1, 0.36, 1], // smooth easeOutExpo feel
-              }}
-              className="relative"
-            >
               <motion.div
+                key={size}
                 layout
-                transition={{
-                  layout: {
-                    type: "spring",
-                    stiffness: 120,   // ↓ softer
-                    damping: 18,
-                  },
-                }}
-                className="grid gap-3 justify-center"
-                style={{
-                  gridTemplateColumns: `repeat(${size}, minmax(55px, 1fr))`,
-                  width: `${size * 70}px`,
-                }}
+                className="relative"
               >
-                {gridData.map((val, i) => (
-                  <motion.div
-                    key={val}
-                    layout
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{
-                      layout: {
-                        type: "spring",
-                        stiffness: 160,  // balanced
-                        damping: 20,
-                      },
-                      delay: i * 0.01, // 🔥 subtle stagger
-                    }}
-                    whileHover={{
-                      y: -3,
-                      boxShadow: "0 8px 25px rgba(0,0,0,0.35)",
-                    }}
-                    className={`
-                      aspect-square rounded-2xl flex flex-col items-center justify-center
-                      border text-sm font-semibold backdrop-blur-xl
-                      transition-colors duration-300
-                      ${step === 1
-                        ? "bg-blue-500/10 border-blue-400/30"
-                        : step === 2
-                        ? "bg-green-500/10 border-green-400/30"
-                        : "bg-white/5 border-white/10"}
-                    `}
-                  >
-                    <span className="text-white/90">{val}</span>
+                <motion.div
+                  layout
+                  transition={{ type: "spring", stiffness: 120, damping: 18 }}
+                  className="grid gap-3 justify-center"
+                  style={{
+                    gridTemplateColumns: `repeat(${size}, minmax(55px, 1fr))`,
+                    width: `${size * 70}px`,
+                  }}
+                >
+                  {gridData.map((val, i) => (
+                    <motion.div
+                      key={val}
+                      layout
+                      transition={{ delay: i * 0.01 }}
+                      className={`
+                        aspect-square rounded-2xl flex flex-col items-center justify-center
+                        border text-sm font-semibold backdrop-blur-xl
+                        ${step === 1
+                          ? "bg-blue-500/10 border-blue-400/30"
+                          : step === 2
+                          ? "bg-green-500/10 border-green-400/30"
+                          : "bg-white/5 border-white/10"}
+                      `}
+                    >
+                      {val}
 
-                    {step === 1 && (
-                      <ArrowRight size={12} className="text-blue-400 mt-1 opacity-70" />
-                    )}
-                    {step === 2 && (
-                      <ArrowDown size={12} className="text-green-400 mt-1 opacity-70" />
-                    )}
-                  </motion.div>
-                ))}
+                      {step === 1 && <ArrowRight size={12} className="text-blue-400 mt-1" />}
+                      {step === 2 && <ArrowDown size={12} className="text-green-400 mt-1" />}
+                    </motion.div>
+                  ))}
+                </motion.div>
+
+                {/* glow */}
+                <motion.div
+                  animate={{ opacity: highlight ? 0.25 : 0 }}
+                  className="absolute inset-0 rounded-2xl bg-purple-500 blur-2xl pointer-events-none"
+                />
               </motion.div>
 
-              {/* 🔥 SUBTLE GLOW FEEDBACK (instead of scale jump) */}
-              <motion.div
-                key={highlight ? "on" : "off"}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: highlight ? 0.25 : 0 }}
-                transition={{ duration: 0.4 }}
-                className="absolute inset-0 rounded-2xl bg-purple-500 blur-2xl pointer-events-none"
-              />
-            </motion.div>
-          </div>
+            </div>
 
             {/* RIGHT PANEL */}
             <div className="col-span-12 md:col-span-3">
@@ -252,7 +218,7 @@ function DropdownP({ value, onChange }) {
       <p className="text-xs text-gray-400 mb-1">p (nodes)</p>
       <select
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => onChange(Number(e.target.value))}
         className="w-full px-3 py-2 rounded-xl bg-black/30 border border-white/10"
       >
         {PERFECT_SQUARES.map((num) => (
@@ -271,7 +237,7 @@ function DropdownQ({ value, onChange, p }) {
       <p className="text-xs text-gray-400 mb-1">q (shift)</p>
       <select
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => onChange(Number(e.target.value))}
         className="w-full px-3 py-2 rounded-xl bg-black/30 border border-white/10"
       >
         {options.map((num) => (
